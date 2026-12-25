@@ -158,7 +158,7 @@ make bootstrap BOOTSTRAP_ARGS='--cli-name pluck \
   --canonical-url https://pluck.example.com'
 ~~~
 
-Bootstrap then creates **apps/menubar/** with a Swift/AppKit starter, an Info.plist, and a signed app build script. The menu includes **Check for Updates**, **Automatic Updates (Daily)**, **Launch Menu Bar at Login**, **Open Documentation**, and **Quit**. It calls the companion Go CLI for updates and preferences, instead of implementing another updater.
+Bootstrap then creates **apps/menubar/** with a Swift/AppKit starter, an Info.plist, and a signed app build script. The menu includes **Check for Updates**, **Automatic Updates (Daily)**, **Launch Menu Bar at Login**, **Open Documentation**, and **Quit**. It calls the companion Go CLI for updates and preferences, instead of implementing another updater. Scripts can set the login preference with **`<App>.app/Contents/MacOS/<cli>-menubar --launch-at-login on|off|status`**.
 
 To build locally on macOS:
 

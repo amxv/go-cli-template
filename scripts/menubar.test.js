@@ -73,6 +73,11 @@ test("opt-in menu bar builds, installs, verifies and survives bootstrap cleanup"
   run(fixture, "bash", ["apps/menubar/build.sh", app, arch, "0.1.0"]);
   run(fixture, "codesign", ["--verify", "--deep", "--strict", app]);
   assert.match(run(fixture, path.join(app, "Contents/MacOS/spark-menubar"), ["--check"]), /companion CLI are ready/);
+  // Status only: turning it on would register a real login item on this Mac.
+  assert.match(run(fixture, path.join(app, "Contents/MacOS/spark-menubar"), ["--launch-at-login", "status"]), /Launch at login: off/);
+  const badValue = spawnSync(path.join(app, "Contents/MacOS/spark-menubar"), ["--launch-at-login", "maybe"], { encoding: "utf8" });
+  assert.equal(badValue.status, 2);
+  assert.match(badValue.stderr, /on\|off\|status/);
 
   const asset = "spark_darwin_" + arch + ".tar.gz";
   const archive = path.join(fixture, asset);
