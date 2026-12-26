@@ -134,11 +134,11 @@ If the certificate, the key or the `certificate` line in `install.sh` is missing
 security find-generic-password -s "<owner>/<repo> release signing key" -w | gh secret set MACOS_SIGNING_KEY_BASE64
 ```
 
-To try the app locally, run `make menubar-build VERSION=0.1.0`. Those builds aren't signed with the certificate, so don't share them.
+To try the app locally, run `make menubar-build VERSION=0.1.0`. It needs Xcode 27.3 or its command line tools (Swift 6.4.4), and compiles in Swift 6 mode. Those builds aren't signed with the certificate, so don't share them.
 
 ### Releasing it
 
-The release tag also starts `release-macos.yml`. It adds `<cli>_darwin_arm64.tar.gz` and its `.sha256` checksum. It runs on its own, so Linux and Windows never wait for a Mac. Until the Mac download is out, Mac users stay on the version they have.
+The release tag also starts `release-macos.yml`. It builds with the Xcode version named there, and adds `<cli>_darwin_arm64.tar.gz` and its `.sha256` checksum. It runs on its own, so Linux and Windows never wait for a Mac. Until the Mac download is out, Mac users stay on the version they have.
 
 GitHub sometimes has no Mac available. Then publish the same tag from your own Mac:
 

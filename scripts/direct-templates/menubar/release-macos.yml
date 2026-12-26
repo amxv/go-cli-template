@@ -25,9 +25,13 @@ jobs:
 
   publish:
     needs: wait-for-release
-    runs-on: macos-15
+    # The runner's default is Xcode 27.1.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v6
+      - run: swift --version
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
