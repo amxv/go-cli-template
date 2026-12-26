@@ -92,7 +92,7 @@ func latestVersion() (string, error) {
 func macDownloadReady(version string) (bool, error) {
     client := &http.Client{Timeout: 20 * time.Second}
     response, err := client.Head("https://github.com/__OWNER__/__REPO__/releases/download/v" + version +
-        "/__BINARY___darwin_" + runtime.GOARCH + ".tar.gz")
+        "/__BINARY___darwin_arm64.tar.gz")
     if err != nil { return false, err }
     defer response.Body.Close()
     switch response.StatusCode {

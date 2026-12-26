@@ -35,7 +35,7 @@ function main() {
   }
 
   const removable = [
-    "project.config.json", "scripts/project.js", "scripts/setup.js", "scripts/setup.test.js",
+    "project.config.json", "scripts/README.md", "scripts/project.js", "scripts/setup.js", "scripts/setup.test.js",
     "scripts/menubar.test.js",
     "scripts/provision-vercel.mjs", "scripts/provision-vercel.test.mjs",
     "scripts/provision-signing.mjs", "scripts/provision-signing.test.mjs",

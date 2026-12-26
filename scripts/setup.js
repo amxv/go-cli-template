@@ -366,7 +366,10 @@ function updateDocsMetadata(config) {
     strapline: config.description,
     description: config.description,
     repoUrl: githubUrl(config),
-    footerText: config.description
+    footerText: config.description,
+    installCommand: config.distribution === "npm"
+      ? `npm install -g ${config.npmPackage}`
+      : `curl -fsSL ${config.canonicalUrl.replace(/\/$/, "")}/install.sh | sh`
   };
   const replacement = `const generatedIdentity = ${JSON.stringify(metadata, null, 2)} as const;`;
   const updated = source.replace(identityBlock, replacement);
@@ -466,8 +469,7 @@ function configureDirectDistribution(config) {
     .replace(/^\t@echo "go-cli-template command runner"/m, `\t@echo "${config.cliName} command runner"`)
     .replace(/^\t@echo "  make bootstrap    - .*$/m, '\t@echo "  make bootstrap    - initialize native CLI, releases, and docs metadata"')
     .replace(/^\t@echo "  make check .*$/m, '\t@echo "  make check        - fmt + test + vet"')
-    .replace(/^\t@echo "  make build-all .*\n/m, "\t@echo \"  make build-all    - build all 6 release binaries\"\n")
-    .replace('"windows amd64";', '"windows amd64" "windows arm64";');
+    .replace(/^\t@echo "  make build-all .*\n/m, "\t@echo \"  make build-all    - build all 5 release binaries\"\n");
   makefile = makefile.replace(/@test -n "\$\(VERSION\)" \|\|/, '@test "$(VERSION)" != "dev" \u0026\u0026 -n "$(VERSION)" ||');
   fs.writeFileSync(makefilePath, makefile);
 
@@ -476,7 +478,7 @@ function configureDirectDistribution(config) {
     makefile = makefile.replace(/^\.PHONY:(.*)$/m, "$& menubar-build release-mac signing-provision");
     makefile += [
       "", "# A development build of the app: make menubar-build VERSION=x.y.z", "menubar-build: build",
-      `\t@./apps/menubar/build.sh "$$(pwd)/$(DIST_DIR)/${appName}.app" "$$(uname -m)" "$(VERSION)" "$(BIN_PATH)"`,
+      `\t@./apps/menubar/build.sh "$$(pwd)/$(DIST_DIR)/${appName}.app" "$(VERSION)" "$(BIN_PATH)"`,
       "", "# Publish the Mac download of a pushed tag from this Mac: make release-mac VERSION=x.y.z", "release-mac:",
       '\t@./scripts/release-mac.sh "$(VERSION)"',
       "", "signing-provision:", "\t@node scripts/provision-signing.mjs", ""

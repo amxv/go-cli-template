@@ -1,10 +1,11 @@
-// Bootstrap updates only this identity block. Content pages remain agent-owned.
+// Bootstrap edits only this block. Everything below it is yours to change.
 const generatedIdentity = {
   name: "mycli",
-  strapline: "A Go CLI shipped through npm",
-  description: "Documentation for mycli, a starter Go command-line tool template with npm distribution, GitHub release automation, and an embedded ZueDocs-powered docs site.",
+  strapline: "A Go command-line tool",
+  description: "A Go command-line tool",
   repoUrl: "https://github.com/amxv/go-cli-template",
-  footerText: "A starter Go CLI template with native binaries, npm installation, release automation, and docs included from day one."
+  footerText: "A Go command-line tool",
+  installCommand: "npm install -g mycli"
 } as const;
 
 export const siteConfig = {
@@ -12,6 +13,7 @@ export const siteConfig = {
   strapline: generatedIdentity.strapline,
   description: generatedIdentity.description,
   repoUrl: generatedIdentity.repoUrl,
+  installCommand: generatedIdentity.installCommand,
   accentColor: "#0369a1",
   accentColorDark: "#38bdf8",
   footerSections: [
@@ -20,9 +22,8 @@ export const siteConfig = {
       text: generatedIdentity.footerText
     },
     {
-      title: "What this site covers",
-      text:
-        "Installation, local development, command customization, release workflow, npm packaging, and docs site maintenance."
+      title: "Install",
+      text: generatedIdentity.installCommand
     },
     {
       title: "Repository",
@@ -33,12 +34,8 @@ export const siteConfig = {
   ]
 } as const;
 
-export const docCategories = [
-  "Start",
-  "Development",
-  "Distribution",
-  "Reference"
-] as const;
+// Every docs page names one of these as its category.
+export const docCategories = ["Start", "Reference"] as const;
 
 export const primaryNav = [
   { href: "/docs", label: "Docs" },

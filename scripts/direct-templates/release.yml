@@ -34,6 +34,9 @@ jobs:
       matrix:
         goos: [darwin, linux, windows]
         goarch: [amd64, arm64]
+        exclude:
+          - goos: darwin # Apple silicon only
+            goarch: amd64
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -72,7 +75,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(find dist -maxdepth 1 -type f -name '${{ env.CLI_BINARY }}_*' | wc -l | tr -d ' ')" -eq 6
+          test "$(find dist -maxdepth 1 -type f -name '${{ env.CLI_BINARY }}_*' | wc -l | tr -d ' ')" -eq 5
           (cd dist && sha256sum "${{ env.CLI_BINARY }}"_* > SHA256SUMS)
       - uses: softprops/action-gh-release@v2
         with:

@@ -40,7 +40,7 @@ make release-mac VERSION=${VERSION}
 It builds the pushed tag, signs it with the same key, tests the installer, stops the waiting run and publishes.
 Never build a Mac download by hand, replace a published one, or create a new certificate.
 
-Afterwards the release must have `<cli>_darwin_arm64.tar.gz`, `<cli>_darwin_amd64.tar.gz` and a `.sha256` for each.
+Afterwards the release must have `<cli>_darwin_arm64.tar.gz` and its `.sha256`.
 Without `apps/menubar`, expect none of this.
 
 ## Changelog first
@@ -90,7 +90,7 @@ npm view "$(node -p "require('./package.json').name")" version
 ```
 
 Run the final `npm view` command **only** for npm distribution. For direct
-distribution, verify the GitHub Release has six native binaries and `SHA256SUMS`,
+distribution, verify the GitHub Release has five native binaries and `SHA256SUMS`,
 the website serves both installers, and `<cli> upgrade --check` works without
 modifying the installed CLI. Verify the CLI's opt-in daily auto-update controls
 in a sandbox before publication, without registering a real scheduler on the

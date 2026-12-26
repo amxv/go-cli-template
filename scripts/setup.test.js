@@ -15,10 +15,10 @@ const templateOnly = projectIdentity.goModule === "github.com/amxv/go-cli-templa
 const contentFiles = [
   "README.md",
   "AGENTS.md",
-  "CONTRIBUTORS.md",
+  "GUIDE.md",
   "docs/src/pages/index.astro",
   "docs/src/pages/docs/index.astro",
-  "docs/src/content/docs/quickstart.md",
+  "docs/src/content/docs/install.md",
   "docs/src/content/docs/changelog.md"
 ];
 
@@ -100,8 +100,11 @@ test("bootstrap rewrites Go module and machine metadata without touching prose",
     strapline: description,
     description,
     repoUrl: "https://github.com/example/lampo",
-    footerText: description
+    footerText: description,
+    installCommand: "npm install -g @example/lampo"
   });
+  assert.match(read(checkout, "LICENSE"), /Copyright 2026 Template test$/m);
+  assert.doesNotMatch(read(checkout, "LICENSE"), /amxv/, "a new project must not name the template's author");
   for (const [file, content] of originalContent) {
     assert.equal(read(checkout, file), content, `${file} should remain untouched`);
   }
@@ -190,7 +193,7 @@ test("direct bootstrap produces only native release + installers, then cleans it
     const commands = path.join(releaseDir, "commands");
     fs.mkdirSync(commands, { recursive: true });
     const osName = process.platform === "darwin" ? "darwin" : "linux";
-    const cpuName = process.arch === "arm64" ? "arm64" : "amd64";
+    const cpuName = process.platform === "darwin" || process.arch === "arm64" ? "arm64" : "amd64";
     const assetName = `spark_${osName}_${cpuName}`;
     const binary = fs.readFileSync(path.join(checkout, "dist/spark"));
     fs.writeFileSync(path.join(releaseDir, assetName), binary);
@@ -223,7 +226,18 @@ esac
       FAKE_RELEASE: releaseDir
     };
     const invoke = (...args) => spawnSync("sh", ["docs/public/install.sh", ...args], { cwd: checkout, env, encoding: "utf8" });
-    let result = invoke();
+    let result;
+    if (process.platform === "darwin") {
+      const intel = path.join(releaseDir, "intel");
+      fs.mkdirSync(intel);
+      fs.writeFileSync(path.join(intel, "sysctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      result = spawnSync("sh", ["docs/public/install.sh"], {
+        cwd: checkout, encoding: "utf8", env: { ...env, PATH: `${intel}:${env.PATH}` }
+      });
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /needs a Mac with Apple silicon/);
+    }
+    result = invoke();
     assert.equal(result.status, 0, result.stderr);
     const installed = path.join(installDir, "spark");
     assert.deepEqual(fs.readFileSync(installed), binary);
