@@ -106,18 +106,19 @@ auto-deploys or introduce duplicate deployment triggers.
 
 ## Optional macOS menu bar scaffold
 
-Only direct-distribution Bootstrap accepts **--macos-menubar**. When selected,
-it creates a real Swift/AppKit app under apps/menubar, a menubar-build Make
-target, and a paired macOS CLI + .app tarball release job. The website
-installer verifies archive SHA-256 and the ad-hoc app signature, installs the
-pair together, and reopens the menu bar app after upgrades if it was running.
-The app uses the Go CLI's existing upgrade and auto-update commands.
+The Swift/AppKit app is opt-in with `--macos-menubar`, only for direct distribution. README.md explains the
+layout, signing and releases. What to keep intact:
 
-Default/npm/direct-without-flag scaffolds must not contain apps/menubar or the
-app release job. Bootstrap-clean removes any unused Swift templates and leaves
-the selected app source only if opted in. Ad-hoc signing is not notarization:
-the scripted curl/tar path does not carry Finder quarantine, but manually
-downloaded apps may still trigger Gatekeeper.
+- `apps/menubar/build.sh` puts the CLI inside the app (`Contents/Helpers/`) and signs both.
+- `apps/menubar/signing/release.pem` is the public release certificate and `docs/public/install.sh` pins it.
+  Never create a new one, change the bundle identifier or sign releases another way: macOS would treat
+  the update as a different app and users would lose their permissions.
+- `scripts/release-mac.sh` is the only way Mac downloads are published, in CI and on a Mac.
+- Hardened runtime is off. Turning it on needs entitlements for the microphone and similar access.
+- `scripts/mac-release.test.mjs` runs the whole release and upgrade path against stand-ins for GitHub and
+  the Keychain. Tests must never touch the real ones, or register login items.
+
+Without the flag, a project has no app, no Mac release job and no app installer.
 
 ## Release contract
 

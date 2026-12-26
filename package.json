@@ -35,7 +35,7 @@
   ],
   "scripts": {
     "postinstall": "node scripts/postinstall.js",
-    "test": "node --check bin/mycli.js && node --check scripts/postinstall.js && node --check scripts/project.js && node --check scripts/setup.js && node --check scripts/menubar.test.js && node --check scripts/provision-vercel.mjs && node --test scripts/setup.test.js scripts/menubar.test.js scripts/provision-vercel.test.mjs",
+    "test": "node --check bin/mycli.js && node --check scripts/postinstall.js && node --check scripts/project.js && node --check scripts/setup.js && node --check scripts/menubar.test.js && node --check scripts/provision-vercel.mjs && node --check scripts/provision-signing.mjs && node --test scripts/setup.test.js scripts/menubar.test.js scripts/provision-vercel.test.mjs scripts/provision-signing.test.mjs scripts/mac-release.test.mjs",
     "lint": "npm run test"
   },
   "engines": {

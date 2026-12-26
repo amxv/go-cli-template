@@ -19,6 +19,8 @@ function main() {
   }
   let makefile = oldMakefile.replace(recipe, "");
   makefile = makefile.replace(/^vercel-provision:\n\t@node scripts\/provision-vercel\.mjs\n\n/m, "");
+  makefile = makefile.replace(/^\nsigning-provision:\n\t@node scripts\/provision-signing\.mjs\n/m, "");
+  makefile = makefile.replace(/^(\.PHONY:.*) signing-provision$/m, "$1");
   makefile = makefile.replace(/ bootstrap bootstrap-clean vercel-provision /, " ");
   makefile = makefile.replace(/^\t@echo "  make bootstrap.*\n/gm, "");
   makefile = makefile.replace(/^\t@echo "  make vercel-provision.*\n/gm, "");
@@ -36,6 +38,8 @@ function main() {
     "project.config.json", "scripts/project.js", "scripts/setup.js", "scripts/setup.test.js",
     "scripts/menubar.test.js",
     "scripts/provision-vercel.mjs", "scripts/provision-vercel.test.mjs",
+    "scripts/provision-signing.mjs", "scripts/provision-signing.test.mjs",
+    "scripts/mac-release.test.mjs",
     "scripts/cleanup.js"
   ];
   for (const relative of removable) fs.rmSync(path.join(rootDir, relative), { force: true });

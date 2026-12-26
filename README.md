@@ -158,19 +158,27 @@ make bootstrap BOOTSTRAP_ARGS='--cli-name pluck \
   --canonical-url https://pluck.example.com'
 ~~~
 
-Bootstrap then creates **apps/menubar/** with a Swift/AppKit starter, an Info.plist, and a signed app build script. The menu includes **Check for Updates**, **Automatic Updates (Daily)**, **Launch Menu Bar at Login**, **Open Documentation**, and **Quit**. It calls the companion Go CLI for updates and preferences, instead of implementing another updater. Scripts can set the login preference with **`<App>.app/Contents/MacOS/<cli>-menubar --launch-at-login on|off|status`**.
+This creates `apps/menubar/`, a Swift/AppKit menu bar app with **Check for Updates**, **Automatic Updates (Daily)**, **Launch Menu Bar at Login**, **Open Documentation** and **Quit**. Its update actions run the Go CLI, so both share one updater and one set of preferences. Scripts can set the login preference with `<App>.app/Contents/MacOS/<cli>-menubar --launch-at-login on|off|status`.
 
-To build locally on macOS:
+**Layout.** The installer puts the app in `~/Applications` with the CLI inside it, and links `~/.local/bin/<cli>` to that copy. The app and the CLI are always the same version and are replaced together. Linux and Windows get the plain CLI.
 
-~~~bash
-make build VERSION=0.1.0
-make menubar-build VERSION=0.1.0
-codesign --verify --deep --strict dist/Pluck.app
-~~~
+**Signing.** macOS ties permissions such as microphone access to an app's signature, and an ad-hoc signature changes with every build. So every release is signed with one self-signed certificate that never changes. Create it once per project, before the first release, and commit the result:
 
-GitHub Releases will include the normal native binaries plus a matching **CLI + signed app** archive for each macOS architecture (Apple Silicon and Intel), with SHA-256 checksum sidecars. The website installer verifies the archive and code signature, installs both under a user-writable directory such as ~/.local/bin, and opens the menu bar app on initial installation. Manual and scheduled upgrades replace both together, and **reopen the app if it was running**.
+```bash
+make signing-provision
+```
 
-The Swift app is **ad-hoc signed by default**, following the Zodex-style script installation pattern. The usual curl/tar installation does not add browser quarantine metadata and therefore avoids the typical downloaded-app prompt in that path. **This is not notarization**: manually downloaded app bundles may still trigger Gatekeeper. No Gatekeeper settings are disabled or modified.
+The public certificate is committed. The private key is stored as the `MACOS_SIGNING_KEY_BASE64` GitHub Actions secret and in your login Keychain as `<owner>/<repo> release signing key`. **Never replace or lose this key:** every user would have to grant every permission again, and installed apps would refuse the update. The installer accepts only this certificate. Local builds (`make menubar-build VERSION=0.1.0`) are ad-hoc signed and only for development.
+
+**Releasing.** Pushing a tag starts `release-macos.yml`, which publishes both Mac downloads as `<cli>_darwin_<arch>.tar.gz`. It is separate from `release.yml`, so other platforms never wait for a Mac runner. Until the Mac download is out, Mac users stay on the version they have. If GitHub has no Mac runner, publish the pushed tag from your Mac with the same script and key:
+
+```bash
+make release-mac VERSION=1.2.3
+```
+
+It stops the waiting run and never replaces a published download.
+
+**This is not notarization.** curl and tar add no quarantine mark, so the installer path avoids the usual Gatekeeper prompt. An app downloaded in a browser may still be blocked. Never change Gatekeeper settings or strip quarantine marks.
 
 Without this flag, a generated project contains **no Swift app, app packaging job, or macOS bundle installer**. The one-time **make bootstrap-clean** command also removes the unused menu bar templates while preserving opted-in runtime app files.
 

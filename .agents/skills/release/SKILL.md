@@ -25,12 +25,23 @@ if the project bootstrapped with `--distribution npm`.
 
 ## Optional macOS menu bar artifacts
 
-When the direct-release project contains apps/menubar, the tag workflow must
-also build signed Apple Silicon/Intel Swift bundles. Each macOS tarball includes
-the version-matched CLI, AppName.app and license, accompanied by a .sha256
-sidecar. Verify code signatures, release-asset checksums, and the website
-installer's update/relaunch path. Without apps/menubar, do not expect these
-artifacts. Ad-hoc signatures do not imply Developer ID notarization.
+Projects with `apps/menubar` publish their Mac app from `.github/workflows/release-macos.yml`, which waits for
+the GitHub Release and then runs `scripts/release-mac.sh`. Before the first release, check that
+`apps/menubar/signing/release.pem` is committed and that `docs/public/install.sh` has a `certificate` value. If
+not, run `make signing-provision`, commit both files and deploy the site.
+
+**If no Mac runner has started about 10 minutes after the release appeared**, tell the user and offer to publish
+from their Mac. When they agree, run this on the Mac that has the signing key:
+
+```bash
+make release-mac VERSION=${VERSION}
+```
+
+It builds the pushed tag, signs it with the same key, tests the installer, stops the waiting run and publishes.
+Never build a Mac download by hand, replace a published one, or create a new certificate.
+
+Afterwards the release must have `<cli>_darwin_arm64.tar.gz`, `<cli>_darwin_amd64.tar.gz` and a `.sha256` for each.
+Without `apps/menubar`, expect none of this.
 
 ## Changelog first
 

@@ -22,6 +22,8 @@ import (
 
 const installerBase = "__SITE__"
 const latestPage = "https://github.com/__OWNER__/__REPO__/releases/latest"
+// The Mac download is a signed app with this CLI inside it.
+const macApp = __MAC_APP__
 const tagPrefix = "/__OWNER__/__REPO__/releases/tag/v"
 
 func parseVersion(version string) ([3]uint64, error) {
@@ -85,6 +87,21 @@ func latestVersion() (string, error) {
     return tagFromLocation(response.Header.Get("Location"))
 }
 
+// macDownloadReady exists because Mac apps are published on their own, so a release can be out for
+// other systems first.
+func macDownloadReady(version string) (bool, error) {
+    client := &http.Client{Timeout: 20 * time.Second}
+    response, err := client.Head("https://github.com/__OWNER__/__REPO__/releases/download/v" + version +
+        "/__BINARY___darwin_" + runtime.GOARCH + ".tar.gz")
+    if err != nil { return false, err }
+    defer response.Body.Close()
+    switch response.StatusCode {
+    case http.StatusOK: return true, nil
+    case http.StatusNotFound: return false, nil
+    default: return false, fmt.Errorf("check the Mac download: HTTP %d", response.StatusCode)
+    }
+}
+
 func Run(args []string, out io.Writer) error {
     automatic := len(args) == 1 && args[0] == "--automatic"
     check := len(args) == 1 && args[0] == "--check"
@@ -112,6 +129,14 @@ func Run(args []string, out io.Writer) error {
     if !hasUpgrade {
         if !check { _, _ = fmt.Fprintln(out, "Already up to date.") }
         return nil
+    }
+    if macApp && runtime.GOOS == "darwin" {
+        ready, err := macDownloadReady(latest)
+        if err != nil { return err }
+        if !ready {
+            _, _ = fmt.Fprintf(out, "Version %s is not out for macOS yet.\n", latest)
+            return nil
+        }
     }
     if check {
         _, _ = fmt.Fprintln(out, "Update available.")

@@ -397,7 +397,8 @@ function configureDirectDistribution(config) {
     "__OWNER__": config.githubOwner,
     "__REPO__": config.githubRepo,
     "__MODULE__": config.goModule,
-    "__SITE__": config.canonicalUrl.replace(/\/$/, "")
+    "__SITE__": config.canonicalUrl.replace(/\/$/, ""),
+    "__MAC_APP__": String(Boolean(config.macosMenubar))
   };
   const appName = config.cliName
     .split(/[._-]+/).filter(Boolean).map((word) => word[0].toUpperCase() + word.slice(1)).join("");
@@ -414,10 +415,10 @@ function configureDirectDistribution(config) {
     const target = path.join(rootDir, destination);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content);
-    if (destination === "apps/menubar/build.sh") fs.chmodSync(target, 0o755);
+    if (/^(apps|scripts)\/.*\.sh$/.test(destination)) fs.chmodSync(target, 0o755);
   };
 
-  generate(config.macosMenubar ? "release-menubar.yml" : "release.yml", ".github/workflows/release.yml");
+  generate("release.yml", ".github/workflows/release.yml");
   generate(config.macosMenubar ? "install-menubar.sh" : "install.sh", "docs/public/install.sh");
   generate("install.ps1", "docs/public/install.ps1");
   generate("upgrade.go.txt", "internal/upgrade/upgrade.go");
@@ -429,6 +430,9 @@ function configureDirectDistribution(config) {
     generate("menubar/Info.plist", "apps/menubar/Info.plist");
     generate("menubar/main.swift", "apps/menubar/Sources/main.swift");
     generate("menubar/build.sh", "apps/menubar/build.sh");
+    generate("menubar/build-cli.sh", "apps/menubar/build-cli.sh");
+    generate("menubar/release-mac.sh", "scripts/release-mac.sh");
+    generate("menubar/release-macos.yml", ".github/workflows/release-macos.yml");
   }
 
   const appPath = path.join(rootDir, "internal/app/app.go");
@@ -469,8 +473,14 @@ function configureDirectDistribution(config) {
 
   if (config.macosMenubar) {
     makefile = fs.readFileSync(makefilePath, "utf8");
-    makefile = makefile.replace(/^\.PHONY:(.*)$/m, "$& menubar-build");
-    makefile += `\nmenubar-build:\n\t@./apps/menubar/build.sh "$$(pwd)/$(DIST_DIR)/${appName}.app" "$$(uname -m)" "$(VERSION)"\n`;
+    makefile = makefile.replace(/^\.PHONY:(.*)$/m, "$& menubar-build release-mac signing-provision");
+    makefile += [
+      "", "# A development build of the app: make menubar-build VERSION=x.y.z", "menubar-build: build",
+      `\t@./apps/menubar/build.sh "$$(pwd)/$(DIST_DIR)/${appName}.app" "$$(uname -m)" "$(VERSION)" "$(BIN_PATH)"`,
+      "", "# Publish the Mac download of a pushed tag from this Mac: make release-mac VERSION=x.y.z", "release-mac:",
+      '\t@./scripts/release-mac.sh "$(VERSION)"',
+      "", "signing-provision:", "\t@node scripts/provision-signing.mjs", ""
+    ].join("\n");
     fs.writeFileSync(makefilePath, makefile);
   }
 
