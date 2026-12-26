@@ -9,7 +9,7 @@ app='__APP_NAME__.app'
 app_exec='__APP_EXEC__'
 app_id='__APP_ID__'
 repo='https://github.com/__OWNER__/__REPO__'
-# SHA-1 of the release certificate. signing-provision writes it here.
+# SHA-1 of the release certificate. It must never change.
 certificate=''
 action=${1:-install}
 die() { echo "$cli: $*" >&2; exit 1; }

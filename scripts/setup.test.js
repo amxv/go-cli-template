@@ -52,6 +52,50 @@ function read(checkout, relativePath) {
   return fs.readFileSync(path.join(checkout, relativePath), "utf8");
 }
 
+function projectFiles(checkout) {
+  const skipped = new Set([".git", "node_modules", "dist"]);
+  return new Set(fs.readdirSync(checkout, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(checkout, path.join(entry.parentPath, entry.name)))
+    .filter((file) => !file.split(path.sep).some((part) => skipped.has(part))));
+}
+
+function makeTargets(checkout) {
+  return new Set([...read(checkout, "Makefile").matchAll(/^([a-z][a-z-]*):(?!=)/gm)].map((match) => match[1]));
+}
+
+// Cleanup must not leave a line that names a file or a make target it removed.
+function cleanUp(checkout) {
+  const before = { files: projectFiles(checkout), targets: makeTargets(checkout) };
+  run(checkout, process.execPath, ["scripts/cleanup.js"]);
+  const files = projectFiles(checkout);
+  const targets = makeTargets(checkout);
+  const keptNames = new Set([...files].map((file) => path.basename(file)));
+  const names = new Set();
+  for (const file of before.files) {
+    if (files.has(file)) continue;
+    names.add(file);
+    // "scripts" alone is an ordinary word, so only folders inside another one count.
+    for (let folder = path.dirname(file); folder.includes(path.sep) && !fs.existsSync(path.join(checkout, folder)); folder = path.dirname(folder)) names.add(folder);
+    // Text often names a script without its folder.
+    if (path.dirname(file) === "scripts" && !keptNames.has(path.basename(file))) names.add(path.basename(file));
+  }
+  const removedTargets = [...before.targets].filter((target) => !targets.has(target));
+  assert.ok(removedTargets.includes("vercel-provision"));
+  const pattern = new RegExp([
+    ...[...names].map((name) => `(?<![\\w-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`),
+    ...removedTargets.map((target) => target.includes("-") ? `(?<![\\w-])${target}(?![\\w-])` : `\\bmake ${target}(?![\\w-])`)
+  ].join("|"));
+  const leftovers = [];
+  for (const file of files) {
+    if (file === "README.md") continue; // Projects write their own README.
+    read(checkout, file).split("\n").forEach((line, index) => {
+      if (pattern.test(line)) leftovers.push(`${file}:${index + 1}: ${line.trim()}`);
+    });
+  }
+  assert.deepEqual(leftovers, [], "these lines name something cleanup removed");
+}
+
 function docsIdentity(checkout) {
   const match = read(checkout, "docs/src/data/docs.ts").match(
     /const generatedIdentity = (\{[\s\S]*?\}) as const;/
@@ -120,7 +164,7 @@ test("bootstrap rewrites Go module and machine metadata without touching prose",
   for (const [file, content] of originalContent) {
     assert.equal(read(checkout, file), content, `${file} should still be untouched`);
   }
-  run(checkout, process.execPath, ["scripts/cleanup.js"]);
+  cleanUp(checkout);
   assert.equal(fs.existsSync(path.join(checkout, "scripts/setup.js")), false);
   assert.equal(fs.existsSync(path.join(checkout, "scripts/provision-vercel.mjs")), false);
   assert.equal(JSON.parse(read(checkout, "docs/vercel.json")).git.deploymentEnabled, false);
@@ -298,7 +342,7 @@ exit 0
   const invalid = spawnSync(path.join(checkout, "dist/spark"), ["upgrade", "--wrong-option"], { cwd: checkout, encoding: "utf8" });
   assert.notEqual(invalid.status, 0);
   assert.match(invalid.stderr, /usage: spark upgrade/);
-  run(checkout, process.execPath, ["scripts/cleanup.js"]);
+  cleanUp(checkout);
   assert.equal(fs.existsSync(path.join(checkout, "scripts/setup.js")), false);
   assert.equal(fs.existsSync(path.join(checkout, "scripts/provision-vercel.mjs")), false);
   assert.equal(JSON.parse(read(checkout, "docs/vercel.json")).git.deploymentEnabled, false);
@@ -313,4 +357,23 @@ exit 0
   assert.equal(fs.existsSync(path.join(checkout, "scripts/postinstall.js")), false);
   run(checkout, "make", ["check"]);
   run(checkout, "make", ["build"]);
+});
+
+test("cleanup of a menu bar project needs its signing certificate", { skip: templateOnly }, (t) => {
+  const checkout = copyTemplate(t);
+  run(checkout, process.execPath, [
+    "scripts/setup.js", "--cli-name", "spark", "--binary-name", "spark", "--github-owner", "example",
+    "--github-repo", "spark", "--go-module", "github.com/example/spark", "--description", "Fast native CLI",
+    "--canonical-url", "https://spark.example.com", "--distribution", "direct", "--macos-menubar"
+  ]);
+  // Cleanup removes the only way to create the certificate, so it must exist by then.
+  const refused = spawnSync(process.execPath, ["scripts/cleanup.js"], { cwd: checkout, encoding: "utf8" });
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /signing-provision/);
+  assert.equal(fs.existsSync(path.join(checkout, "scripts/provision-signing.mjs")), true);
+  fs.mkdirSync(path.join(checkout, "apps/menubar/signing"));
+  fs.writeFileSync(path.join(checkout, "apps/menubar/signing/release.pem"), "stand-in\n");
+  cleanUp(checkout);
+  assert.equal(makeTargets(checkout).has("signing-provision"), false);
+  assert.equal(fs.existsSync(path.join(checkout, "apps/menubar/signing/release.pem")), true);
 });

@@ -11,6 +11,11 @@ function main() {
       config.cliName === templateConfig.cliName) {
     throw new Error("Refusing to clean the source template. Run bootstrap in a new project first.");
   }
+  // Afterwards the project's own instructions treat a missing certificate as a loss, never as a step to do.
+  if (fs.existsSync(path.join(rootDir, "apps/menubar")) &&
+      !fs.existsSync(path.join(rootDir, "apps/menubar/signing/release.pem"))) {
+    throw new Error("The Mac app has no signing certificate yet. Run 'make signing-provision' first; cleanup removes it.");
+  }
   const makefilePath = path.join(rootDir, "Makefile");
   const oldMakefile = fs.readFileSync(makefilePath, "utf8");
   const recipe = /^bootstrap:\n\t@node scripts\/setup\.js \$\(BOOTSTRAP_ARGS\)\n\nbootstrap-clean:\n\t@node scripts\/cleanup\.js\n\n/m;

@@ -4,10 +4,9 @@ description: Prepare a Go CLI changelog and push a tag for the GitHub Actions re
 allowed-tools: Bash, Read, Write, Edit
 ---
 
-# Release a Go CLI from this template
+# Release this Go CLI
 
-Use this skill when cutting a release for a project generated from
-`go-cli-template`. The release is intentionally controlled by the repository:
+Use this skill when cutting a release. The release is intentionally controlled by the repository:
 edit the changelog, commit it, and push a `v*` tag. GitHub Actions builds the
 native binaries and creates a GitHub Release. npm publishing is included **only**
 if the project bootstrapped with `--distribution npm`.
@@ -26,9 +25,12 @@ if the project bootstrapped with `--distribution npm`.
 ## Optional macOS menu bar artifacts
 
 Projects with `apps/menubar` publish their Mac app from `.github/workflows/release-macos.yml`, which waits for
-the GitHub Release and then runs `scripts/release-mac.sh`. Before the first release, check that
-`apps/menubar/signing/release.pem` is committed and that `docs/public/install.sh` has a `certificate` value. If
-not, run `make signing-provision`, commit both files and deploy the site.
+the GitHub Release and then runs `scripts/release-mac.sh`. Before every release, check that
+`apps/menubar/signing/release.pem` is committed and that `docs/public/install.sh` has a `certificate` value.
+
+**If either is missing, stop and tell the user: something is wrong.** The project got its certificate when it was
+set up. Never create another one, because everyone who has the app would stop getting updates. "Signing" in
+`GUIDE.md` says how to restore it.
 
 **If no Mac runner has started about 10 minutes after the release appeared**, tell the user and offer to publish
 from their Mac. When they agree, run this on the Mac that has the signing key:
